@@ -1,0 +1,253 @@
+class Unit
+  attr_reader :player, :tile
+  attr_reader :move_points
+  attr_reader :health_bar
+
+  attr_accessor :health
+  
+  
+  
+  # Init
+  
+  def initialize(player, tile)
+    @player = player
+    
+    @tile = tile
+    tile.unit = self
+
+    @health = max_health
+    @move_points = max_move_points
+
+    @health_bar = HealthBar.new(self)
+
+    init_parts
+  end
+
+
+
+  # Game
+  
+  def game
+    player.game
+  end
+
+  def human_player
+    game.human_player
+  end
+  
+  def map
+    game.map
+  end
+
+  def tiles
+    map.tiles
+  end
+
+  def units
+    map.units
+  end
+
+  def anims
+    game.anims
+  end
+
+
+
+  # Player
+  
+  def human_player?
+    player == human_player
+  end
+
+  def enemy?(unit)
+    player.enemy?(unit)
+  end
+
+  def gold
+    player.gold
+  end
+
+
+
+  # Class
+  
+  def warrior?
+    is_a?(Warrior)
+  end
+
+  def base?
+    is_a?(Base)
+  end
+
+  def worker?
+    is_a?(Worker)
+  end
+
+
+
+  # Stats
+  
+  def max_health
+    self.class::HEALTH
+  end
+
+  def damage
+    self.class::DAMAGE
+  end
+
+  def max_move_points
+    self.class::MOVE_POINTS
+  end
+
+
+
+  # Move
+  
+  def move(dt)
+    move_tiles.each(&:remove_highlight)
+    
+    tile.unit = nil
+    @tile = dt
+    tile.unit = self
+
+    @move_points = 0
+    
+    anims << AnimMove.new(self, tile)
+  end
+
+  def can_move?(dt)
+    move_points > 0 && adj?(dt) && dt.free?
+  end
+
+  def move_tiles
+    tiles.select { |t| can_move?(t) }
+  end
+
+  def restore_move_points
+    @move_points = max_move_points
+  end
+
+
+
+  # Attack
+  
+  def attack(target)
+    move_tiles.each(&:remove_highlight)
+    
+    target.health -= 1
+
+    if target.dead?
+      target.destroy
+    end
+    
+    @move_points = 0
+
+    anims << AnimAttack.new(self, target, target.tile)
+  end
+
+  def can_attack?(target)
+    damage > 0 && move_points > 0 && adj?(target) && enemy?(target)
+  end
+
+  def targets
+    units.select { |u| can_attack?(u) }
+  end
+
+
+
+  # Dead
+
+  def dead?
+    health == 0
+  end
+
+  def destroy
+    tile.unit = nil
+  end
+
+  def remove
+    parts.each(&:remove)
+    health_bar.remove
+  end
+
+
+
+  # Tile
+   
+  def x
+    tile.x
+  end
+
+  def y
+    tile.y
+  end
+
+  def adj?(obj)
+    tile.adj?(obj)
+  end
+
+  def adj_free_tiles
+    tile.adj_free_tiles
+  end
+
+
+
+  # Select
+  
+  def select
+    map.select(self)
+  end
+
+  def selected_unit
+    map.selected_unit
+  end
+
+  def selected?
+    selected_unit == self
+  end
+
+
+
+  # Clicked
+  
+  def clicked?(e)
+    parts.any? { |part| part.contains?(e.x, e.y) }
+  end
+
+  def click(e)
+    su = selected_unit
+    
+    if e.button?(:left)
+      select
+    elsif e.button?(:right) && su&.human_player? && su.can_attack?(self)
+      su.attack(self)
+    end
+  end
+
+
+
+  # Tile square
+  
+  def sx
+    tile.sx
+  end
+
+  def sy
+    tile.sy
+  end
+
+  def tsize
+    tile.size
+  end
+
+
+  # Tile center
+
+  def cx
+    tile.cx
+  end
+
+  def cy
+    tile.cy
+  end
+end

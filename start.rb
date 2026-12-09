@@ -1,0 +1,98 @@
+require 'ruby2d'
+
+require_relative 'game'
+require_relative 'player'
+require_relative 'map'
+require_relative 'interface'
+require_relative 'tile'
+require_relative 'anim_move'
+require_relative 'anim_attack'
+require_relative 'health_bar'
+
+require_relative 'unit'
+require_relative 'warrior'
+require_relative 'base'
+require_relative 'worker'
+
+
+
+# Set
+
+set title: "Game",
+    background: '#C4C4C4',
+    width: 1100,
+    height: 700
+
+
+
+# Game
+
+game = Game.new
+
+map = game.map
+tiles = map.tiles
+
+interface = game.interface
+interface.update
+
+anims = game.anims
+
+
+
+# Mouse
+
+on :mouse_down do |e|
+  next if anims.any?
+  
+  units = map.units
+
+  tile = tiles.find { |t| t.clicked?(e) }
+  unit = units.find { |w| w.clicked?(e) }
+  
+  if unit
+    unit.click(e)
+  elsif tile
+    tile.click(e)
+  end
+
+  interface.update
+end
+
+
+
+# Key
+
+on :key_down do |e|
+  next if anims.any?
+  
+  if e.key == 'return'
+    game.end_turn
+    interface.update
+  end
+end
+
+
+
+# Update
+
+tick = 0
+
+update do
+  anim = anims.first
+  next unless anim
+
+  anim.run(tick)
+
+  if anim.finished?
+    anims.shift
+    tick = 0
+  else
+    tick += 1
+  end
+end
+
+
+
+# Show
+
+show
