@@ -15,6 +15,13 @@ require_relative 'base'
 require_relative 'worker'
 require_relative 'swordsman'
 
+require_relative 'game_button'
+require_relative 'end_turn_button'
+require_relative 'make_warrior_button'
+require_relative 'make_worker_button'
+require_relative 'make_swordsman_button'
+require_relative 'research_swords_button'
+
 
 
 # Set
@@ -68,6 +75,7 @@ on :key_down do |e|
   
   if e.key == 'return'
     game.end_turn
+    
     interface.update
   end
 end
