@@ -8,6 +8,8 @@ class Base < Unit
   MOVE_POINTS = 1
 
   INCOME = 3
+
+  RESEARCH_SWORDS_COST = 30
   
   
   
@@ -63,6 +65,38 @@ class Base < Unit
 
   def can_make_worker?
     gold >= Worker::COST && adj_free_tiles.any?
+  end
+
+
+
+  # Make swordsman
+  
+  def make_swordsman
+    Swordsman.new(player, adj_free_tiles.sample)
+
+    player.gold -= Swordsman::COST
+  end
+
+  def can_make_swordsman?
+    swords_researched? && gold >= Swordsman::COST && adj_free_tiles.any?
+  end
+
+
+
+  # Research swords
+  
+  def research_swords
+    @swords_researched = true
+
+    player.gold -= RESEARCH_SWORDS_COST
+  end
+
+  def can_research_swords?
+    !swords_researched? && gold >= RESEARCH_SWORDS_COST
+  end
+
+  def swords_researched?
+    @swords_researched
   end
 
 

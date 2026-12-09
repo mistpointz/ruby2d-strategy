@@ -13,6 +13,7 @@ require_relative 'unit'
 require_relative 'warrior'
 require_relative 'base'
 require_relative 'worker'
+require_relative 'swordsman'
 
 
 

@@ -134,7 +134,8 @@ class Unit
   def attack(target)
     move_tiles.each(&:remove_highlight)
     
-    target.health -= 1
+    target.health = [target.health - damage, 0].max
+
 
     if target.dead?
       target.destroy

@@ -35,7 +35,7 @@ class Warrior < Unit
       color: CLUB_COLOR,
       stroke_width: 2,
       stroke_color: 'black',
-      z: 100
+      z: 105
     )
   end
 

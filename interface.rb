@@ -32,6 +32,18 @@ class Interface
       next unless sb&.human_player? && sb.can_make_worker?
       sb.make_worker
     end
+
+    add_button(290, "Make Swordsman") do
+      sb = selected_base
+      next unless sb&.human_player? && sb.can_make_swordsman?
+      sb.make_swordsman
+    end
+
+    add_button(360, "Research Swords") do
+      sb = selected_base
+      next unless sb&.human_player? && sb.can_research_swords?
+      sb.research_swords
+    end
   end
 
 
@@ -52,7 +64,7 @@ class Interface
     Button.new(
       x: 700,
       y: y,
-      width: 200,
+      width: 300,
       height: 50,
       label: label,
       color: '#BDC91E',

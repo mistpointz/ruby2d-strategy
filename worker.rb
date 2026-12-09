@@ -29,7 +29,7 @@ class Worker < Unit
       width: tsize * 0.2,
       height: tsize * 0.1,
       color: 'black',
-      z: 100
+      z: 105
     )
 
     @hammer_bottom = Rectangle.new(
@@ -38,7 +38,7 @@ class Worker < Unit
       width: tsize * 0.1,
       height: tsize * 0.25,
       color: 'black',
-      z: 100
+      z: 105
     )
   end
 
