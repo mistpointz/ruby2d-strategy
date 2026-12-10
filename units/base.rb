@@ -17,8 +17,6 @@ class Base < Unit
   
   def init_parts
     @square = Square.new(
-      x: sx + (tsize - size) * 0.5,
-      y: sy + (tsize - size) * 0.5,
       size: size,
       color: player.color,
       stroke_width: 2,
@@ -29,6 +27,15 @@ class Base < Unit
 
   def size
     tsize * 0.6
+  end
+
+
+
+  # Update
+  
+  def update_position
+    square.x = sx + (tsize - size) * 0.5
+    square.y = sy + (tsize - size) * 0.5   
   end
 
 

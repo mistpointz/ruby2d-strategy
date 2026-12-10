@@ -128,6 +128,10 @@ class Tile
     end
   end
 
+  def human_visible?
+    visible?(human_player)
+  end
+
 
 
   # Gold

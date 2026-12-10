@@ -120,8 +120,11 @@ class NewAiController
   # Move worker
   
   def move_worker(worker)
-    if worker_in_danger?(worker) && base
-      step_towards(worker, base.tile)
+    smt = safe_move_tiles(worker).sample
+    
+    if worker_in_danger?(worker) && smt
+      worker.move(smt)
+      
       return
     end
 
@@ -135,6 +138,18 @@ class NewAiController
 
   def worker_in_danger?(worker)
     worker.adj_enemy_fighters.any?
+  end
+
+  
+
+  # Safe
+  
+  def safe?(tile)
+    visible_enemy_fighters.none? { |vef| vef.adj?(tile) }
+  end
+  
+  def safe_move_tiles(unit)
+    unit.move_tiles.select { |mt| safe?(mt) }
   end
 
 
@@ -220,6 +235,10 @@ class NewAiController
 
   def visible_enemies
     player.visible_enemies
+  end
+
+  def visible_enemy_fighters
+    player.visible_enemy_fighters
   end
 
   def fogged_tiles

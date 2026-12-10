@@ -2,6 +2,8 @@ class HealthBar
   attr_reader :unit
   attr_reader :in_rect, :out_rect
 
+  attr_accessor :visible_health
+
 
 
   OUT_RECT_COLOR = '#616161'
@@ -18,8 +20,6 @@ class HealthBar
     @unit = unit
     
     @in_rect = Rectangle.new(
-      x: x + 1,
-      y: y + 1,
       width: width - 2,
       height: height  - 2,
       color: GREEN,
@@ -27,8 +27,6 @@ class HealthBar
     )
 
     @out_rect = Rectangle.new(
-      x: x,
-      y: y,
       width: width,
       height: height,
       color: OUT_RECT_COLOR,
@@ -36,22 +34,33 @@ class HealthBar
       stroke_color: 'black',
       z: 150
     )
+
+    @visible_health = max_health
+
+    update_position
   end
 
 
 
   # Update
   
-  def update
-    in_rect.height = [height * health_ratio - 2, 0].max
-    in_rect.y = out_rect.y + height - in_rect.height - 1
-
+  def update_bar
+    in_rect.height = [height * visible_health_ratio - 2, 0].max
+    in_rect.y = in_rect_y
     in_rect.color = color
   end
 
+  def update_position
+    out_rect.x = x
+    out_rect.y = y
+    
+    in_rect.x = x + 1
+    in_rect.y = in_rect_y
+  end
+
   def color
-    return RED if health_ratio <= 0.34
-    return YELLOW if health_ratio <= 0.67
+    return RED if visible_health_ratio <= 0.34
+    return YELLOW if visible_health_ratio <= 0.67
     
     GREEN
   end
@@ -59,17 +68,13 @@ class HealthBar
 
 
   # Health
-  
-  def health
-    unit.health
-  end
 
   def max_health
     unit.max_health
   end
 
-  def health_ratio
-    health.to_f / max_health
+  def visible_health_ratio
+    visible_health.to_f / max_health
   end
 
 
@@ -94,6 +99,10 @@ class HealthBar
 
   def y
     sy + (tsize - height) * 0.5
+  end
+
+  def in_rect_y
+    y + height - in_rect.height - 1
   end
 
 

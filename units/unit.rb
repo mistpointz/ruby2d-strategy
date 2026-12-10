@@ -21,14 +21,13 @@ class Unit
     @health_bar = HealthBar.new(self)
 
     init_parts
-
+    update_position
+    
     reveal_tiles
   end
 
   def init_circle
     @circle = Circle.new(
-      x: cx,
-      y: cy,
       radius: tsize * 0.28,
       color: player.color,
       stroke_width: 2,
@@ -120,13 +119,19 @@ class Unit
   def move(dt)
     move_tiles.each(&:remove_highlight)
     
+    from_tile = tile
     tile.unit = nil
     @tile = dt
     tile.unit = self
 
     @move_points = 0
     
-    anims << AnimMove.new(self, tile)
+    if from_tile.human_visible? || tile.human_visible?
+      anims << AnimMove.new(self, tile)
+    else
+      update_position
+      health_bar.update_position
+    end
 
     reveal_tiles
   end
@@ -163,7 +168,13 @@ class Unit
     
     @move_points = 0
 
-    anims << AnimAttack.new(self, target, target.tile)
+    if human_visible? || target.tile.human_visible?
+      anims << AnimAttack.new(self, target, target.tile)
+    else
+      target.health_bar.visible_health = target.health
+      target.health_bar.update_bar
+      target.remove if target.dead?
+    end
   end
 
   def can_attack?(target)
@@ -233,6 +244,14 @@ class Unit
 
   def adj_enemy_fighters
     adj_enemies.select(&:fighter?)
+  end
+
+
+
+  # Visible
+  
+  def human_visible?
+    tile.human_visible?
   end
 
 

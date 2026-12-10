@@ -1,5 +1,5 @@
 class Swordsman < Unit
-  attr_reader :circle
+  attr_reader :circle, :sword
 
 
 
@@ -18,12 +18,6 @@ class Swordsman < Unit
     init_circle
     
     @sword = Triangle.new(
-      x1: sx + tsize * 0.5,
-      y1: sy + tsize * 0.4,
-      x2: sx + tsize * 0.4,
-      y2: sy + tsize * 0.65,
-      x3: sx + tsize * 0.6,
-      y3: sy + tsize * 0.65,
       color: SWORD_COLOR,
       stroke_width: 2,
       stroke_color: 'black',
@@ -33,9 +27,25 @@ class Swordsman < Unit
 
 
 
+  # Update
+  
+  def update_position
+    circle.x = cx
+    circle.y = cy
+
+    sword.x1 = sx + tsize * 0.5
+    sword.y1 = sy + tsize * 0.4
+    sword.x2 = sx + tsize * 0.4
+    sword.y2 = sy + tsize * 0.65
+    sword.x3 = sx + tsize * 0.6
+    sword.y3 = sy + tsize * 0.65
+  end 
+
+
+
   # Parts
   
   def parts
-    [circle, @sword]
+    [circle, sword]
   end
 end

@@ -27,14 +27,15 @@ class AnimAttack
         color: color,
         z: 200
       )
-    elsif tick == 10
+    elsif tick == 15
       line.remove
 
       @finished = true
 
-      target.health_bar.update
+      target.health_bar.visible_health -= unit.damage
+      target.health_bar.update_bar
       
-      if target.dead?
+      if target.health_bar.visible_health <= 0
         target.remove
         deselect if target.selected?
       end

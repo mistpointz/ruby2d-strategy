@@ -90,6 +90,10 @@ class Player
     visible_units.select { |u| enemy?(u) }
   end
 
+  def visible_enemy_fighters
+    visible_enemies.select(&:fighter?)
+  end
+
   def fogged_tiles
     tiles.select { |t| t.fogged?(self) }
   end

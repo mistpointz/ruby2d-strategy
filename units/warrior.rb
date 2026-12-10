@@ -1,5 +1,5 @@
 class Warrior < Unit
-  attr_reader :circle
+  attr_reader :circle, :club
 
 
 
@@ -18,12 +18,6 @@ class Warrior < Unit
     init_circle
     
     @club = Triangle.new(
-      x1: sx + tsize * 0.5,
-      y1: sy + tsize * 0.65,
-      x2: sx + tsize * 0.4,
-      y2: sy + tsize * 0.4,
-      x3: sx + tsize * 0.6,
-      y3: sy + tsize * 0.4,
       color: CLUB_COLOR,
       stroke_width: 2,
       stroke_color: 'black',
@@ -33,9 +27,25 @@ class Warrior < Unit
 
 
 
+  # Update
+  
+  def update_position
+    circle.x = cx
+    circle.y = cy
+
+    club.x1 = sx + tsize * 0.5
+    club.y1 = sy + tsize * 0.65
+    club.x2 = sx + tsize * 0.4
+    club.y2 = sy + tsize * 0.4
+    club.x3 = sx + tsize * 0.6
+    club.y3 = sy + tsize * 0.4
+  end
+
+
+
   # Parts
   
   def parts
-    [circle, @club]
+    [circle, club]
   end
 end
