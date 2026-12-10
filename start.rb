@@ -5,24 +5,26 @@ require_relative 'player'
 require_relative 'map'
 require_relative 'interface'
 require_relative 'tile'
-require_relative 'anim_move'
-require_relative 'anim_attack'
 require_relative 'health_bar'
 
-require_relative 'unit'
-require_relative 'warrior'
-require_relative 'base'
-require_relative 'worker'
-require_relative 'swordsman'
+require_relative 'units/unit'
+require_relative 'units/warrior'
+require_relative 'units/base'
+require_relative 'units/worker'
+require_relative 'units/swordsman'
 
-require_relative 'game_button'
-require_relative 'end_turn_button'
-require_relative 'make_warrior_button'
-require_relative 'make_worker_button'
-require_relative 'make_swordsman_button'
-require_relative 'research_swords_button'
+require_relative 'buttons/game_button'
+require_relative 'buttons/end_turn_button'
+require_relative 'buttons/make_warrior_button'
+require_relative 'buttons/make_worker_button'
+require_relative 'buttons/make_swordsman_button'
+require_relative 'buttons/research_swords_button'
+
+require_relative 'anim/anim_move'
+require_relative 'anim/anim_attack'
 
 require_relative 'ai_controller'
+require_relative 'new_ai_controller'
 
 
 
@@ -40,9 +42,6 @@ set title: "Game",
 game = Game.new
 human_player = game.human_player
 
-map = game.map
-tiles = map.tiles
-
 interface = game.interface
 interface.update
 
@@ -55,6 +54,7 @@ anims = game.anims
 on :mouse_down do |e|
   next if anims.any?
   
+  tiles = human_player.visible_tiles
   units = human_player.visible_units
 
   tile = tiles.find { |t| t.clicked?(e) }

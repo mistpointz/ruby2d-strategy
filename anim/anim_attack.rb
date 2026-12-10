@@ -34,7 +34,7 @@ class AnimAttack
 
       target.health_bar.update
       
-      if target.health == 0
+      if target.dead?
         target.remove
         deselect if target.selected?
       end

@@ -15,15 +15,7 @@ class Swordsman < Unit
   # Init
   
   def init_parts
-    @circle = Circle.new(
-      x: tile.cx,
-      y: tile.cy,
-      radius: tile.size * 0.25,
-      color: player.color,
-      stroke_width: 2,
-      stroke_color: 'black',
-      z: 100
-    )
+    init_circle
     
     @sword = Triangle.new(
       x1: sx + tsize * 0.5,

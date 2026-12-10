@@ -20,8 +20,10 @@ class Map
 
     init_tiles
     init_gold_tiles
+    
     spawn_normal_players
     spawn_gray_player
+    
     init_select_circle
   end
 
@@ -57,14 +59,17 @@ class Map
   end
 
   def spawn_gray_player
-    count = normal_players.count
+    min_count = normal_players.count
+    max_count = min_count * 2
+    
+    count = rand(min_count..max_count)
 
     count.times do
       tile = free_tiles.select do |ft|
         base_tiles.all? { |bt| ft.dist(bt) >= MIN_GRAY_DIST }
       end.sample
 
-      Warrior.new(gray_player, tile)
+      Warrior.new(gray_player, tile) if tile
     end
   end
 
@@ -126,23 +131,27 @@ class Map
     select_circle.x = unit.cx
     select_circle.y = unit.cy
 
-    highlight_move_tiles
+    update_highlight
   end
 
   def deselect
     @selected_unit = nil
 
     select_circle.hide
-    highlight_move_tiles
+    update_highlight
   end
 
-  def highlight_move_tiles
+
+
+  # Highlight
+
+  def update_highlight
     tiles.each(&:remove_highlight)
     
-    sw = selected_unit   
-    return unless sw&.human_player?
+    su = selected_unit   
+    return unless su&.human_player?
 
-    sw.move_tiles.each(&:highlight)
+    su.move_tiles.each(&:highlight)
   end
 
 

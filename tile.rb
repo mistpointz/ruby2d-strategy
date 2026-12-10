@@ -24,27 +24,29 @@ class Tile
     @map = map
     @x = x
     @y = y
-
     @visible = []
-    
-    @square = Square.new(
-      x: x * SIZE,
-      y: y * SIZE,
-      size: SIZE,
-      color: GRASS_COLOR,
-      stroke_width: 2,
-      stroke_color: 'black',
-      z: 50
-    )
 
-    @fog_square = Square.new(
+    init_square
+    init_fog_square
+  end
+
+  def init_square
+    @square = build_square(GRASS_COLOR, 50)
+  end
+
+  def init_fog_square
+    @fog_square = build_square(FOG_COLOR, 500)    
+  end
+
+  def build_square(color, z)
+    Square.new(
       x: x * SIZE,
       y: y * SIZE,
       size: SIZE,
-      color: FOG_COLOR,
+      color: color,
       stroke_width: 2,
       stroke_color: 'black',
-      z: 500
+      z: z
     )
   end
 
@@ -80,30 +82,30 @@ class Tile
     dist(obj) == 1
   end
 
+
+
+  # Adj tiles
+
   def adj_tiles
     tiles.select { |t| adj?(t) }
   end
 
   def adj_free_tiles
-    tiles.select { |t| adj?(t) && t.free? }
+    adj_tiles.select(&:free?)
   end
 
 
 
   # Units
   
-  def adj_units
-    units.select { |u| adj?(u) }
-  end
-
-
-
-  # Free
-  
   def free?
     !unit
   end
-
+  
+  def adj_units
+    units.select { |u| adj?(u) }
+  end
+  
 
 
   # Visible
@@ -177,12 +179,12 @@ class Tile
   end
 
   def click(e)
-    sw = selected_unit
+    su = selected_unit
     
     if e.button?(:left)
       deselect
-    elsif e.button?(:right) && sw&.human_player? && sw.can_move?(self)
-      sw.move(self)
+    elsif e.button?(:right) && su&.human_player? && su.can_move?(self)
+      su.move(self)
     end
   end
 

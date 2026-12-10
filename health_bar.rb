@@ -4,6 +4,8 @@ class HealthBar
 
 
 
+  OUT_RECT_COLOR = '#616161'
+  
   GREEN = '#35C227'
   YELLOW = '#E8D70E'
   RED = '#E80E0E'
@@ -16,20 +18,20 @@ class HealthBar
     @unit = unit
     
     @in_rect = Rectangle.new(
-      x: sx + tsize * 0.85,
-      y: sy + (tsize - height) * 0.5,
-      width: width,
-      height: height,
+      x: x + 1,
+      y: y + 1,
+      width: width - 2,
+      height: height  - 2,
       color: GREEN,
       z: 155
     )
 
     @out_rect = Rectangle.new(
-      x: sx + tsize * 0.85,
-      y: sy + (tsize - height) * 0.5,
+      x: x,
+      y: y,
       width: width,
       height: height,
-      color: '#616161',
+      color: OUT_RECT_COLOR,
       stroke_width: 2,
       stroke_color: 'black',
       z: 150
@@ -41,16 +43,23 @@ class HealthBar
   # Update
   
   def update
-    in_rect.height = height * health_ratio
-    in_rect.y = out_rect.y + height - in_rect.height
+    in_rect.height = [height * health_ratio - 2, 0].max
+    in_rect.y = out_rect.y + height - in_rect.height - 1
 
     in_rect.color = color
   end
 
-  def health_ratio
-    health.to_f / max_health
+  def color
+    return RED if health_ratio <= 0.34
+    return YELLOW if health_ratio <= 0.67
+    
+    GREEN
   end
 
+
+
+  # Health
+  
   def health
     unit.health
   end
@@ -59,11 +68,8 @@ class HealthBar
     unit.max_health
   end
 
-  def color
-    return RED if health_ratio <= 0.34
-    return YELLOW if health_ratio <= 0.67
-    
-    GREEN
+  def health_ratio
+    health.to_f / max_health
   end
 
 
@@ -80,6 +86,18 @@ class HealthBar
 
 
 
+  # Coords
+  
+  def x
+    sx + tsize * 0.85
+  end
+
+  def y
+    sy + (tsize - height) * 0.5
+  end
+
+
+
   # Size
   
   def width
@@ -92,7 +110,7 @@ class HealthBar
 
 
 
-  # Square
+  # Tile square
   
   def sx
     unit.sx

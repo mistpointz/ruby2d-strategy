@@ -72,6 +72,10 @@ class GameButton
     su if su&.base?
   end
 
+  def swords_researched?
+    human_player.own_base&.swords_researched?
+  end
+
 
 
   # Update

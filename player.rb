@@ -16,7 +16,23 @@ class Player
 
 
 
-  # Units
+  # Game
+  
+  def map
+    game.map
+  end
+  
+  def tiles
+    map.tiles
+  end
+  
+  def units
+    game.units
+  end
+
+
+
+  # Own units
    
   def own?(unit)
     unit.player == self
@@ -27,7 +43,7 @@ class Player
   end
   
   def own_units
-    units.select { |w| own?(w) }
+    units.select { |u| own?(u) }
   end
 
   def own_base
@@ -90,21 +106,5 @@ class Player
       mt = unit.move_tiles.sample
       unit.move(mt) if mt
     end
-  end
-
-
-
-  # Game
-  
-  def map
-    game.map
-  end
-  
-  def tiles
-    map.tiles
-  end
-  
-  def units
-    game.units
   end
 end

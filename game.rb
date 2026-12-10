@@ -1,23 +1,23 @@
 class Game
-  attr_reader :players, :map, :interface, :anims, :turn
+  attr_reader :turn, :players, :map, :interface, :anims
+
+
+
+  PLAYER_COLORS = %w[#B50B0B #1E21C9 #20B013 #B5B1AC]
 
   
   
   # Init
   
   def initialize
-    @players = []
-    players << Player.new(self, '#B50B0B')
-    players << Player.new(self, '#1E21C9')
-    players << Player.new(self, '#20B013')
-    players << Player.new(self, '#B5B1AC')
+    @turn = 1
 
+    @players = PLAYER_COLORS.map { |color| Player.new(self, color) }
+    
     @map = Map.new(self)
     @interface = Interface.new(self)
-
+    
     @anims = []
-
-    @turn = 1
   end
 
 
@@ -42,11 +42,10 @@ class Game
 
 
 
-
   # Map
   
-  def highlight_move_tiles
-    map.highlight_move_tiles
+  def update_highlight
+    map.update_highlight
   end
 
 
@@ -66,15 +65,15 @@ class Game
   # End turn
 
   def end_turn
-    normal_players.each { |pl| AiController.new(pl).make_move }
+    NewAiController.new(human_player).make_move
+    ai_normal_players.each { |pl| AiController.new(pl).make_move }
     gray_player.make_gray_move
 
     @turn += 1
 
     players.each(&:increase_gold)
-
     units.each(&:restore_move_points)
-    highlight_move_tiles
+    update_highlight
   end
 
 end

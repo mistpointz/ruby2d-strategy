@@ -1,8 +1,6 @@
 class ResearchSwordsButton < GameButton
   def action
     selected_base.research_swords
-
-    button.label = "-- Swords researched --"
   end
 
   def enabled?
@@ -13,5 +11,15 @@ class ResearchSwordsButton < GameButton
 
   def cost
     Base::RESEARCH_SWORDS_COST
+  end
+
+
+
+  # Update
+  
+  def update
+    super
+
+    button.label = "-- Swords researched --" if swords_researched?
   end
 end

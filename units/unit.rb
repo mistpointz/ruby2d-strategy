@@ -22,8 +22,19 @@ class Unit
 
     init_parts
 
-    tile.make_visible(player)
-    adj_tiles.each { |t| t.make_visible(player) }
+    reveal_tiles
+  end
+
+  def init_circle
+    @circle = Circle.new(
+      x: cx,
+      y: cy,
+      radius: tsize * 0.28,
+      color: player.color,
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 100
+    )    
   end
 
 
@@ -73,10 +84,6 @@ class Unit
 
 
   # Class
-  
-  def warrior?
-    is_a?(Warrior)
-  end
 
   def base?
     is_a?(Base)
@@ -121,7 +128,7 @@ class Unit
     
     anims << AnimMove.new(self, tile)
 
-    adj_tiles.each { |t| t.make_visible(player) }
+    reveal_tiles
   end
 
   def can_move?(dt)
@@ -136,6 +143,11 @@ class Unit
     @move_points = max_move_points
   end
 
+  def reveal_tiles
+    tile.make_visible(player)
+    adj_tiles.each { |t| t.make_visible(player) }
+  end
+
 
 
   # Attack
@@ -144,7 +156,6 @@ class Unit
     move_tiles.each(&:remove_highlight)
     
     target.health = [target.health - damage, 0].max
-
 
     if target.dead?
       target.destroy
