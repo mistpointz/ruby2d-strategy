@@ -101,7 +101,7 @@ class Map
 
 
 
-  # units
+  # Units
   
   def units
     tiles.map(&:unit).compact

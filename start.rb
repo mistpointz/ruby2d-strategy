@@ -22,6 +22,8 @@ require_relative 'make_worker_button'
 require_relative 'make_swordsman_button'
 require_relative 'research_swords_button'
 
+require_relative 'ai_controller'
+
 
 
 # Set
@@ -36,6 +38,7 @@ set title: "Game",
 # Game
 
 game = Game.new
+human_player = game.human_player
 
 map = game.map
 tiles = map.tiles
@@ -52,10 +55,10 @@ anims = game.anims
 on :mouse_down do |e|
   next if anims.any?
   
-  units = map.units
+  units = human_player.visible_units
 
   tile = tiles.find { |t| t.clicked?(e) }
-  unit = units.find { |w| w.clicked?(e) }
+  unit = units.find { |u| u.clicked?(e) }
   
   if unit
     unit.click(e)

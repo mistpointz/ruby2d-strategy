@@ -23,22 +23,23 @@ class Game
 
 
   # Players
-   
+
   def human_player
     players.first
-  end
-
-  def ai_players
-    players[1..]
   end
 
   def normal_players
     players[..-2]
   end
 
+  def ai_normal_players
+    normal_players[1..]
+  end
+
   def gray_player
     players.last
   end
+
 
 
 
@@ -65,8 +66,9 @@ class Game
   # End turn
 
   def end_turn
-    ai_players.each(&:make_ai_move)
-    
+    normal_players.each { |pl| AiController.new(pl).make_move }
+    gray_player.make_gray_move
+
     @turn += 1
 
     players.each(&:increase_gold)
@@ -74,4 +76,5 @@ class Game
     units.each(&:restore_move_points)
     highlight_move_tiles
   end
+
 end

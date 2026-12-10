@@ -1,0 +1,1979 @@
+==> ai_controller.rb <==
+class AiController
+  attr_reader :player
+
+
+
+  # Init
+
+  def initialize(player)
+    @player = player
+  end
+
+
+
+  # Move
+
+  def make_move
+    manage_base
+    manage_units
+  end
+
+
+
+  # Base
+
+  def manage_base
+    return unless base
+
+    if under_attack?
+      build_defender
+    elsif need_worker?
+      base.make_worker if base.can_make_worker?
+    elsif !base.swords_researched?
+      base.research_swords if base.can_research_swords?
+    else
+      base.make_swordsman if base.can_make_swordsman?
+    end
+  end
+
+  def under_attack?
+    base.adj_enemies.any?
+  end
+
+  def build_defender
+    if base.can_make_swordsman?
+      base.make_swordsman
+    elsif base.can_make_warrior?
+      base.make_warrior
+    end
+  end
+
+  def need_worker?
+    player.own_workers.count < 2 && visible_free_gold_tiles.any?
+  end
+
+
+
+  # Units
+
+  def manage_units
+    base_attack
+
+    own_units.each do |unit|
+      next if unit.base?
+
+      if unit.worker?
+        move_worker(unit)
+      else
+        move_fighter(unit)
+      end
+    end
+  end
+
+  def base_attack
+    return unless base
+
+    target = best_target_for(base)
+    base.attack(target) if target
+  end
+
+  def move_fighter(fighter)
+    target = best_target_for(fighter)
+    if target
+      fighter.attack(target)
+      return
+    end
+
+    goal = fighter_goal(fighter)
+    step_towards(fighter, goal)
+  end
+
+  # Fighter goal
+
+  def fighter_goal(fighter)
+    return base.tile if under_attack?
+
+    enemy_target = nearest_enemy_unit(fighter)
+    return enemy_target.tile if enemy_target
+
+    nearest_tile(fighter, fogged_tiles)
+  end
+
+
+
+  # Combat
+
+  def best_target_for(attacker)
+    attacker.targets.min_by { |target| target_priority(attacker, target) }
+  end
+
+  def target_priority(attacker, target)
+    [
+      target.base? ? 0 : 1,
+      target.health <= attacker.damage ? 0 : 1,
+      -target.damage,
+      target.health
+    ]
+  end
+
+
+
+  def move_worker(worker)
+    if worker_in_danger?(worker) && base
+      step_towards(worker, base.tile)
+      return
+    end
+
+    return if worker.gold?
+
+    goal = nearest_tile(worker, visible_free_gold_tiles) ||
+           nearest_tile(worker, fogged_tiles)
+
+    step_towards(worker, goal)
+  end
+
+  def worker_in_danger?(worker)
+    worker.adj_enemy_fighters.any?
+  end
+
+
+
+  # Navigation (BFS — поиск пути в обход препятствий)
+
+  def step_towards(unit, goal_tile)
+    return unless goal_tile && unit.move_tiles.any?
+
+    next_step = find_next_step(unit.tile, goal_tile)
+    if next_step && unit.can_move?(next_step)
+      unit.move(next_step)
+    else
+      best_tile = unit.move_tiles.min_by { |t| t.dist(goal_tile) }
+      unit.move(best_tile) if best_tile.dist(goal_tile) < unit.tile.dist(goal_tile)
+    end
+  end
+
+  def find_next_step(start_tile, goal_tile)
+    queue = [[start_tile, nil]]
+    visited = { start_tile => true }
+
+    while queue.any?
+      current, first_step = queue.shift
+      return first_step if current == goal_tile
+
+      current.adj_tiles.each do |neighbor|
+        next if visited[neighbor]
+        next unless neighbor.free? || neighbor == goal_tile
+
+        visited[neighbor] = true
+        queue << [neighbor, first_step || neighbor]
+      end
+    end
+
+    nil
+  end
+
+  def nearest_tile(unit, candidates)
+    candidates.min_by { |t| unit.tile.dist(t) }
+  end
+
+  def nearest_enemy_unit(fighter)
+    enemies = visible_enemies
+    return if enemies.empty?
+
+    enemy_bases = enemies.select(&:base?)
+    pool = enemy_bases.any? ? enemy_bases : enemies
+
+    pool.min_by { |enemy| fighter.dist(enemy) }
+  end
+
+
+
+  # Map info
+
+  def visible_free_gold_tiles
+    visible_tiles.select { |vt| vt.gold? && vt.free? }
+  end
+
+
+
+  # Player
+
+  def base
+    player.own_base
+  end
+
+  def own_units
+    player.own_units
+  end
+
+  def visible_tiles
+    player.visible_tiles
+  end
+
+  def visible_enemies
+    player.visible_enemies
+  end
+
+  def fogged_tiles
+    player.fogged_tiles
+  end
+end
+
+==> anim_attack.rb <==
+class AnimAttack
+  attr_reader :unit, :target, :target_tile
+  attr_reader :line
+
+
+  
+  # Init
+  
+  def initialize(unit, target, target_tile)
+    @unit = unit
+    @target = target
+    @target_tile = target_tile
+  end
+
+
+
+  # Run
+  
+  def run(tick)
+    if tick == 0
+      @line = Line.new(
+        x1: unit.cx,
+        y1: unit.cy,
+        x2: target_tile.cx,
+        y2: target_tile.cy,
+        stroke_width: 8,
+        color: color,
+        z: 200
+      )
+    elsif tick == 10
+      line.remove
+
+      @finished = true
+
+      target.health_bar.update
+      
+      if target.health == 0
+        target.remove
+        deselect if target.selected?
+      end
+    end
+  end
+
+
+
+  # Finished
+  
+  def finished?
+    @finished
+  end
+
+
+
+  # Unit
+  
+  def player
+    unit.player
+  end
+
+  def color
+    player.color
+  end
+
+
+
+  # Game
+   
+  def map
+    unit.map
+  end
+  
+  def deselect
+    map.deselect
+  end
+end
+==> anim_move.rb <==
+class AnimMove
+  attr_reader :unit, :dt
+  attr_reader :moved_parts
+
+
+
+  SPEED = 5
+
+
+  
+  # Init
+  
+  def initialize(unit, dt)
+    @unit = unit
+    @dt = dt
+
+    @moved_parts = [*parts, *health_bar.parts]
+    moved_parts << select_circle if selected?
+  end
+
+
+
+  # Run
+  
+  def run(tick)
+    if circle.x < dt.cx
+      moved_parts.each { |part| move_right(part) }
+    elsif circle.x > dt.cx
+      moved_parts.each { |part| move_left(part) }
+    elsif circle.y < dt.cy
+      moved_parts.each { |part| move_down(part) }
+    elsif circle.y > dt.cy
+      moved_parts.each { |part| move_up(part) }
+    else
+      @finished = true
+    end
+  end
+
+
+
+  # Move
+  
+  def move_left(part)
+    if part.is_a?(Triangle)
+      part.x1 -= SPEED
+      part.x2 -= SPEED
+      part.x3 -= SPEED
+    else
+      part.x -= SPEED
+    end
+  end
+
+  def move_right(part)
+    if part.is_a?(Triangle)
+      part.x1 += SPEED
+      part.x2 += SPEED
+      part.x3 += SPEED
+    else
+      part.x += SPEED
+    end
+  end
+
+  def move_up(part)
+    if part.is_a?(Triangle)
+      part.y1 -= SPEED
+      part.y2 -= SPEED
+      part.y3 -= SPEED
+    else
+      part.y -= SPEED
+    end
+  end
+
+  def move_down(part)
+    if part.is_a?(Triangle)
+      part.y1 += SPEED
+      part.y2 += SPEED
+      part.y3 += SPEED
+    else
+      part.y += SPEED
+    end
+  end
+
+
+
+  # Finished
+  
+  def finished?
+    @finished
+  end
+
+
+
+  # Unit
+  
+  def selected?
+    unit.selected?
+  end
+
+  def circle
+    unit.circle
+  end
+
+  def health_bar
+    unit.health_bar
+  end
+
+  def parts
+    unit.parts
+  end
+
+
+
+  # Game
+  
+  def map
+    unit.map
+  end
+
+  def select_circle
+    map.select_circle
+  end
+end
+==> base.rb <==
+class Base < Unit
+  attr_reader :square
+
+
+
+  HEALTH = 10
+  DAMAGE = 1
+  MOVE_POINTS = 1
+
+  INCOME = 3
+
+  RESEARCH_SWORDS_COST = 30
+  
+  
+  
+  # Init
+  
+  def init_parts
+    @square = Square.new(
+      x: sx + (tsize - size) * 0.5,
+      y: sy + (tsize - size) * 0.5,
+      size: size,
+      color: player.color,
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 100
+    )    
+  end
+
+  def size
+    tsize * 0.6
+  end
+
+
+
+  # Move
+  
+  def can_move?(dt)
+    false
+  end
+
+
+
+  # Make warrior
+  
+  def make_warrior
+    Warrior.new(player, adj_free_tiles.sample)
+
+    player.gold -= Warrior::COST
+  end
+
+  def can_make_warrior?
+    gold >= Warrior::COST && adj_free_tiles.any?
+  end
+
+
+
+  # Make worker
+  
+  def make_worker
+    Worker.new(player, adj_free_tiles.sample)
+
+    player.gold -= Worker::COST
+  end
+
+  def can_make_worker?
+    gold >= Worker::COST && adj_free_tiles.any?
+  end
+
+
+
+  # Make swordsman
+  
+  def make_swordsman
+    Swordsman.new(player, adj_free_tiles.sample)
+
+    player.gold -= Swordsman::COST
+  end
+
+  def can_make_swordsman?
+    swords_researched? && gold >= Swordsman::COST && adj_free_tiles.any?
+  end
+
+
+
+  # Research swords
+  
+  def research_swords
+    @swords_researched = true
+
+    player.gold -= RESEARCH_SWORDS_COST
+  end
+
+  def can_research_swords?
+    !swords_researched? && gold >= RESEARCH_SWORDS_COST
+  end
+
+  def swords_researched?
+    @swords_researched
+  end
+
+
+
+  # Parts
+  
+  def parts
+    [square]
+  end
+end
+==> end_turn_button.rb <==
+class EndTurnButton < GameButton
+  def action
+    game.end_turn
+  end
+
+  def enabled?
+    true
+  end
+
+  def label
+    "End Turn"
+  end
+end
+==> game_button.rb <==
+class GameButton
+  attr_reader :button, :interface
+
+
+
+  ENABLED_COLOR = '#BDC91E'
+  DISABLED_COLOR = '#696969'
+
+
+
+  # Init
+  
+  def initialize(interface, y)
+    @interface = interface
+    
+    @button = Button.new(
+      x: 650,
+      y: y,
+      width: 350,
+      height: 50,
+      label: label,
+      label_color: 'black',
+      label_size: 28,
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 100
+    ) do |e|
+      next if anims.any?
+      next unless e.button?(:left)
+      next unless enabled?
+      
+      action
+      interface.update
+    end 
+  end
+
+
+
+  # Label
+  
+  def label
+    "#{action_name} (#{cost})"
+  end
+
+  def action_name
+    self.class.name.split(/(?=[A-Z])/)[..-2].join(' ')
+  end
+
+
+
+  # Game
+  
+  def game
+    interface.game
+  end
+
+  def human_player
+    game.human_player
+  end
+
+  def anims
+    game.anims
+  end
+
+  def selected_unit
+    game.selected_unit
+  end
+
+  def selected_base
+    su = selected_unit
+
+    su if su&.base?
+  end
+
+
+
+  # Update
+  
+  def update
+    button.color = enabled? ? ENABLED_COLOR : DISABLED_COLOR
+  end
+end
+==> game.rb <==
+class Game
+  attr_reader :players, :map, :interface, :anims, :turn
+
+  
+  
+  # Init
+  
+  def initialize
+    @players = []
+    players << Player.new(self, '#B50B0B')
+    players << Player.new(self, '#1E21C9')
+    players << Player.new(self, '#20B013')
+    players << Player.new(self, '#B5B1AC')
+
+    @map = Map.new(self)
+    @interface = Interface.new(self)
+
+    @anims = []
+
+    @turn = 1
+  end
+
+
+
+  # Players
+
+  def human_player
+    players.first
+  end
+
+  def normal_players
+    players[..-2]
+  end
+
+  def ai_normal_players
+    normal_players[1..]
+  end
+
+  def gray_player
+    players.last
+  end
+
+
+
+
+  # Map
+  
+  def highlight_move_tiles
+    map.highlight_move_tiles
+  end
+
+
+
+  # Units
+
+  def units
+    map.units
+  end
+
+  def selected_unit
+    map.selected_unit
+  end
+
+
+
+  # End turn
+
+  def end_turn
+    normal_players.each { |pl| AiController.new(pl).make_move }
+    gray_player.make_gray_move
+
+    @turn += 1
+
+    players.each(&:increase_gold)
+
+    units.each(&:restore_move_points)
+    highlight_move_tiles
+  end
+
+end
+==> health_bar.rb <==
+class HealthBar
+  attr_reader :unit
+  attr_reader :in_rect, :out_rect
+
+
+
+  GREEN = '#35C227'
+  YELLOW = '#E8D70E'
+  RED = '#E80E0E'
+
+
+
+  # Init
+  
+  def initialize(unit)
+    @unit = unit
+    
+    @in_rect = Rectangle.new(
+      x: sx + tsize * 0.85,
+      y: sy + (tsize - height) * 0.5,
+      width: width,
+      height: height,
+      color: GREEN,
+      z: 155
+    )
+
+    @out_rect = Rectangle.new(
+      x: sx + tsize * 0.85,
+      y: sy + (tsize - height) * 0.5,
+      width: width,
+      height: height,
+      color: '#616161',
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 150
+    )
+  end
+
+
+
+  # Update
+  
+  def update
+    in_rect.height = height * health_ratio
+    in_rect.y = out_rect.y + height - in_rect.height
+
+    in_rect.color = color
+  end
+
+  def health_ratio
+    health.to_f / max_health
+  end
+
+  def health
+    unit.health
+  end
+
+  def max_health
+    unit.max_health
+  end
+
+  def color
+    return RED if health_ratio <= 0.34
+    return YELLOW if health_ratio <= 0.67
+    
+    GREEN
+  end
+
+
+
+  # Parts
+   
+  def parts
+    [in_rect, out_rect]
+  end
+
+  def remove
+    parts.each(&:remove)
+  end
+
+
+
+  # Size
+  
+  def width
+    tsize * 0.1
+  end
+
+  def height
+    tsize * 0.7
+  end
+
+
+
+  # Square
+  
+  def sx
+    unit.sx
+  end
+
+  def sy
+    unit.sy
+  end
+
+  def tsize
+    unit.tsize
+  end
+end
+==> interface.rb <==
+class Interface
+  attr_reader :game, :turn_text, :buttons
+
+  
+  
+  # Init
+  
+  def initialize(game)
+    @game = game
+
+    @turn_text = Text.new(
+      "",
+      x: 700,
+      y: 20,
+      size: 28,
+      color: 'black',
+      z: 100
+    )
+
+    @buttons = []
+    buttons << EndTurnButton.new(self, 80)
+    buttons << MakeWarriorButton.new(self, 150)
+    buttons << MakeWorkerButton.new(self, 220)
+    buttons << MakeSwordsmanButton.new(self, 290)
+    buttons << ResearchSwordsButton.new(self, 360)
+  end
+
+
+
+  # Update
+  
+  def update
+    turn_text.content = "Turn: #{turn}   |   Gold: #{gold} (+#{income})"
+  
+    buttons.each(&:update)
+  end
+
+
+
+  # Game
+  
+  def turn
+    game.turn
+  end
+
+  def human_player
+    game.human_player
+  end
+
+  def gold
+    human_player.gold
+  end
+
+  def income
+    human_player.income
+  end
+end
+==> make_swordsman_button.rb <==
+class MakeSwordsmanButton < GameButton
+  def action
+    selected_base.make_swordsman
+  end
+
+  def enabled?
+    sb = selected_base
+    
+    sb&.human_player? && sb.can_make_swordsman?
+  end
+
+  def cost
+    Swordsman::COST
+  end
+end
+==> make_warrior_button.rb <==
+class MakeWarriorButton < GameButton
+  def action
+    selected_base.make_warrior
+  end
+
+  def enabled?
+    sb = selected_base
+    
+    sb&.human_player? && sb.can_make_warrior?
+  end
+
+  def cost
+    Warrior::COST
+  end
+end
+==> make_worker_button.rb <==
+class MakeWorkerButton < GameButton
+  def action
+    selected_base.make_worker
+  end
+
+  def enabled?
+    sb = selected_base
+    
+    sb&.human_player? && sb.can_make_worker?
+  end
+
+  def cost
+    Worker::COST
+  end
+end
+==> map.rb <==
+class Map
+  attr_reader :game, :tiles, :base_tiles
+  attr_reader :selected_unit, :select_circle
+
+  
+  
+  SIZE = 7
+  MIN_BASE_DIST = 4
+  MIN_GRAY_DIST = 3
+  
+  SELECT_COLOR = '#F0EC5B'
+  SELECT_WIDTH = 5
+  
+  
+  
+  # Init
+  
+  def initialize(game)
+    @game = game
+
+    init_tiles
+    init_gold_tiles
+    spawn_normal_players
+    spawn_gray_player
+    init_select_circle
+  end
+
+  def init_tiles
+    @tiles = []
+    
+    SIZE.times do |x|
+      SIZE.times do |y|
+        tiles << Tile.new(self, x, y)
+      end
+    end    
+  end
+
+  def init_gold_tiles
+    count = (tiles.count * 0.25).round
+
+    tiles.sample(count).each(&:make_gold)
+  end
+
+  def spawn_normal_players
+    @base_tiles = []
+
+    normal_players.each do |player|
+      base_tile = free_tiles.select do |ft|
+        base_tiles.all? { |bt| ft.dist(bt) >= MIN_BASE_DIST }
+      end.sample
+
+      base_tiles << base_tile
+      
+      Base.new(player, base_tile)   
+      Warrior.new(player, base_tile.adj_free_tiles.sample)
+    end
+  end
+
+  def spawn_gray_player
+    count = normal_players.count
+
+    count.times do
+      tile = free_tiles.select do |ft|
+        base_tiles.all? { |bt| ft.dist(bt) >= MIN_GRAY_DIST }
+      end.sample
+
+      Warrior.new(gray_player, tile)
+    end
+  end
+
+  def init_select_circle
+    @select_circle = Circle.new(
+      radius: tsize * 0.4,
+      visible: false,
+      fill: false,
+      stroke_width: SELECT_WIDTH,
+      stroke_color: SELECT_COLOR,
+      z: 100
+    )    
+  end
+
+
+
+  # Game
+  
+  def players
+    game.players
+  end
+  
+  def human_player
+    game.human_player
+  end
+
+  def normal_players
+    game.normal_players
+  end
+
+  def gray_player
+    game.gray_player
+  end
+
+
+
+  # Units
+  
+  def units
+    tiles.map(&:unit).compact
+  end
+
+
+
+  # Tiles
+  
+  def free_tiles
+    tiles.select(&:free?)
+  end
+
+
+
+  # Select
+  
+  def select(unit)
+    @selected_unit = unit
+
+    select_circle.show
+    select_circle.x = unit.cx
+    select_circle.y = unit.cy
+
+    highlight_move_tiles
+  end
+
+  def deselect
+    @selected_unit = nil
+
+    select_circle.hide
+    highlight_move_tiles
+  end
+
+  def highlight_move_tiles
+    tiles.each(&:remove_highlight)
+    
+    sw = selected_unit   
+    return unless sw&.human_player?
+
+    sw.move_tiles.each(&:highlight)
+  end
+
+
+
+  # Tile size
+  
+  def tsize
+    tiles.first.size
+  end
+end
+==> player.rb <==
+class Player
+  attr_reader :game, :color
+
+  attr_accessor :gold
+
+
+
+  # Init
+
+  def initialize(game, color)
+    @game = game
+    @color = color
+
+    @gold = 0
+  end
+
+
+
+  # Units
+   
+  def own?(unit)
+    unit.player == self
+  end
+
+  def enemy?(unit)
+    !own?(unit)
+  end
+  
+  def own_units
+    units.select { |w| own?(w) }
+  end
+
+  def own_base
+    own_units.find(&:base?)
+  end
+
+  def own_workers
+    own_units.select(&:worker?)
+  end
+
+
+
+  # Gold
+  
+  def increase_gold
+    @gold += income
+  end
+
+  def income
+    base_income + workers_income
+  end
+
+  def base_income
+    own_base ? Base::INCOME : 0
+  end
+
+  def workers_income
+    own_workers.count(&:gold?)
+  end
+
+
+
+  # Visible
+  
+  def visible_tiles
+    tiles.select { |t| t.visible?(self) }
+  end
+
+  def visible_units
+    visible_tiles.map(&:unit).compact
+  end
+
+  def visible_enemies
+    visible_units.select { |u| enemy?(u) }
+  end
+
+  def fogged_tiles
+    tiles.select { |t| t.fogged?(self) }
+  end
+
+
+
+  # Make Gray move
+  
+  def make_gray_move
+    own_units.each do |unit|
+      targ = unit.targets.sample
+      unit.attack(targ) if targ
+      
+      mt = unit.move_tiles.sample
+      unit.move(mt) if mt
+    end
+  end
+
+
+
+  # Game
+  
+  def map
+    game.map
+  end
+  
+  def tiles
+    map.tiles
+  end
+  
+  def units
+    game.units
+  end
+end
+==> research_swords_button.rb <==
+class ResearchSwordsButton < GameButton
+  def action
+    selected_base.research_swords
+
+    button.label = "-- Swords researched --"
+  end
+
+  def enabled?
+    sb = selected_base
+    
+    sb&.human_player? && sb.can_research_swords?
+  end
+
+  def cost
+    Base::RESEARCH_SWORDS_COST
+  end
+end
+==> start.rb <==
+require 'ruby2d'
+
+require_relative 'game'
+require_relative 'player'
+require_relative 'map'
+require_relative 'interface'
+require_relative 'tile'
+require_relative 'anim_move'
+require_relative 'anim_attack'
+require_relative 'health_bar'
+
+require_relative 'unit'
+require_relative 'warrior'
+require_relative 'base'
+require_relative 'worker'
+require_relative 'swordsman'
+
+require_relative 'game_button'
+require_relative 'end_turn_button'
+require_relative 'make_warrior_button'
+require_relative 'make_worker_button'
+require_relative 'make_swordsman_button'
+require_relative 'research_swords_button'
+
+require_relative 'ai_controller'
+
+
+
+# Set
+
+set title: "Game",
+    background: '#C4C4C4',
+    width: 1100,
+    height: 700
+
+
+
+# Game
+
+game = Game.new
+human_player = game.human_player
+
+map = game.map
+tiles = map.tiles
+
+interface = game.interface
+interface.update
+
+anims = game.anims
+
+
+
+# Mouse
+
+on :mouse_down do |e|
+  next if anims.any?
+  
+  units = human_player.visible_units
+
+  tile = tiles.find { |t| t.clicked?(e) }
+  unit = units.find { |u| u.clicked?(e) }
+  
+  if unit
+    unit.click(e)
+  elsif tile
+    tile.click(e)
+  end
+
+  interface.update
+end
+
+
+
+# Key
+
+on :key_down do |e|
+  next if anims.any?
+  
+  if e.key == 'return'
+    game.end_turn
+    
+    interface.update
+  end
+end
+
+
+
+# Update
+
+tick = 0
+
+update do
+  anim = anims.first
+  next unless anim
+
+  anim.run(tick)
+
+  if anim.finished?
+    anims.shift
+    tick = 0
+  else
+    tick += 1
+  end
+end
+
+
+
+# Show
+
+show
+
+==> swordsman.rb <==
+class Swordsman < Unit
+  attr_reader :circle
+
+
+
+  HEALTH = 5
+  DAMAGE = 2
+  MOVE_POINTS = 1
+  COST = 25
+
+  SWORD_COLOR = '#90D6DE'
+  
+  
+  
+  # Init
+  
+  def init_parts
+    @circle = Circle.new(
+      x: tile.cx,
+      y: tile.cy,
+      radius: tile.size * 0.25,
+      color: player.color,
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 100
+    )
+    
+    @sword = Triangle.new(
+      x1: sx + tsize * 0.5,
+      y1: sy + tsize * 0.4,
+      x2: sx + tsize * 0.4,
+      y2: sy + tsize * 0.65,
+      x3: sx + tsize * 0.6,
+      y3: sy + tsize * 0.65,
+      color: SWORD_COLOR,
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 105
+    )
+  end
+
+
+
+  # Parts
+  
+  def parts
+    [circle, @sword]
+  end
+end
+==> tile.rb <==
+class Tile
+  attr_reader :map, :x, :y, :visible
+  attr_reader :square, :fog_square
+  
+  attr_accessor :unit
+   
+  
+  
+  SIZE = 80
+  
+  GRASS_COLOR = '#8B9970'
+  GRASS_COLOR_HIGHLIGHT = '#BCCF97'
+
+  GOLD_COLOR = '#9FA148'
+  GOLD_COLOR_HIGHLIGHT = '#CCCF5D'
+
+  FOG_COLOR = ['#F0F0F0', '#F0F0F0', '#575757', '#575757']
+
+
+
+  # Init
+  
+  def initialize(map, x, y)
+    @map = map
+    @x = x
+    @y = y
+
+    @visible = []
+    
+    @square = Square.new(
+      x: x * SIZE,
+      y: y * SIZE,
+      size: SIZE,
+      color: GRASS_COLOR,
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 50
+    )
+
+    @fog_square = Square.new(
+      x: x * SIZE,
+      y: y * SIZE,
+      size: SIZE,
+      color: FOG_COLOR,
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 500
+    )
+  end
+
+
+
+  # Game
+  
+  def game
+    map.game
+  end
+  
+  def human_player
+    game.human_player
+  end
+  
+  def tiles
+    map.tiles
+  end
+
+  def units
+    map.units
+  end
+
+
+
+  # Tiles
+  
+  def dist(obj)
+    (x - obj.x).abs + (y - obj.y).abs
+  end
+
+  def adj?(obj)
+    dist(obj) == 1
+  end
+
+  def adj_tiles
+    tiles.select { |t| adj?(t) }
+  end
+
+  def adj_free_tiles
+    tiles.select { |t| adj?(t) && t.free? }
+  end
+
+
+
+  # Units
+  
+  def adj_units
+    units.select { |u| adj?(u) }
+  end
+
+
+
+  # Free
+  
+  def free?
+    !unit
+  end
+
+
+
+  # Visible
+  
+  def visible?(player)
+    visible.include?(player)
+  end
+
+  def fogged?(player)
+    !visible?(player)
+  end
+  
+  def make_visible(player)
+    return if visible?(player)
+
+    visible << player
+
+    if player == human_player
+      fog_square.remove
+    end
+  end
+
+
+
+  # Gold
+   
+  def gold?
+    @gold
+  end
+   
+  def make_gold
+    @gold = true
+
+    square.color = GOLD_COLOR
+  end
+
+
+
+  # Square
+  
+  def sx
+    square.x
+  end
+
+  def sy
+    square.y
+  end
+
+  def size
+    square.size
+  end
+
+
+
+  # Square center
+  
+  def cx
+    sx + size * 0.5
+  end
+
+  def cy
+    sy + size * 0.5
+  end
+
+
+
+  # Clicked
+  
+  def clicked?(e)
+    square.contains?(e.x, e.y)
+  end
+
+  def click(e)
+    sw = selected_unit
+    
+    if e.button?(:left)
+      deselect
+    elsif e.button?(:right) && sw&.human_player? && sw.can_move?(self)
+      sw.move(self)
+    end
+  end
+
+
+
+  # Selected
+  
+  def selected_unit
+    map.selected_unit
+  end
+
+  def deselect
+    map.deselect
+  end
+
+
+
+  # Highlight
+  
+  def highlight
+    square.color = gold? ? GOLD_COLOR_HIGHLIGHT : GRASS_COLOR_HIGHLIGHT
+  end
+
+  def remove_highlight
+    square.color = gold? ? GOLD_COLOR : GRASS_COLOR
+  end
+end
+==> unit.rb <==
+class Unit
+  attr_reader :player, :tile
+  attr_reader :move_points
+  attr_reader :health_bar
+
+  attr_accessor :health
+  
+  
+  
+  # Init
+  
+  def initialize(player, tile)
+    @player = player
+    
+    @tile = tile
+    tile.unit = self
+
+    @health = max_health
+    @move_points = max_move_points
+
+    @health_bar = HealthBar.new(self)
+
+    init_parts
+
+    tile.make_visible(player)
+    adj_tiles.each { |t| t.make_visible(player) }
+  end
+
+
+
+  # Game
+  
+  def game
+    player.game
+  end
+
+  def human_player
+    game.human_player
+  end
+  
+  def map
+    game.map
+  end
+
+  def tiles
+    map.tiles
+  end
+
+  def units
+    map.units
+  end
+
+  def anims
+    game.anims
+  end
+
+
+
+  # Player
+  
+  def human_player?
+    player == human_player
+  end
+
+  def enemy?(unit)
+    player.enemy?(unit)
+  end
+
+  def gold
+    player.gold
+  end
+
+
+
+  # Class
+  
+  def warrior?
+    is_a?(Warrior)
+  end
+
+  def base?
+    is_a?(Base)
+  end
+
+  def worker?
+    is_a?(Worker)
+  end
+
+  def fighter?
+    damage > 0
+  end
+
+
+
+  # Stats
+  
+  def max_health
+    self.class::HEALTH
+  end
+
+  def damage
+    self.class::DAMAGE
+  end
+
+  def max_move_points
+    self.class::MOVE_POINTS
+  end
+
+
+
+  # Move
+  
+  def move(dt)
+    move_tiles.each(&:remove_highlight)
+    
+    tile.unit = nil
+    @tile = dt
+    tile.unit = self
+
+    @move_points = 0
+    
+    anims << AnimMove.new(self, tile)
+
+    adj_tiles.each { |t| t.make_visible(player) }
+  end
+
+  def can_move?(dt)
+    move_points > 0 && adj?(dt) && dt.free?
+  end
+
+  def move_tiles
+    tiles.select { |t| can_move?(t) }
+  end
+
+  def restore_move_points
+    @move_points = max_move_points
+  end
+
+
+
+  # Attack
+  
+  def attack(target)
+    move_tiles.each(&:remove_highlight)
+    
+    target.health = [target.health - damage, 0].max
+
+
+    if target.dead?
+      target.destroy
+    end
+    
+    @move_points = 0
+
+    anims << AnimAttack.new(self, target, target.tile)
+  end
+
+  def can_attack?(target)
+    fighter? && move_points > 0 && adj?(target) && enemy?(target)
+  end
+
+  def targets
+    units.select { |u| can_attack?(u) }
+  end
+
+
+
+  # Dead
+
+  def dead?
+    health == 0
+  end
+
+  def destroy
+    tile.unit = nil
+  end
+
+  def remove
+    parts.each(&:remove)
+    health_bar.remove
+  end
+
+
+
+  # Tile
+   
+  def x
+    tile.x
+  end
+
+  def y
+    tile.y
+  end
+
+  def adj?(obj)
+    tile.adj?(obj)
+  end
+
+  def adj_tiles
+    tile.adj_tiles
+  end
+
+  def adj_free_tiles
+    tile.adj_free_tiles
+  end
+
+
+
+  # Adj units
+  
+  def adj_units
+    tile.adj_units
+  end
+  
+  def adj_enemies
+    adj_units.select { |u| enemy?(u) }
+  end
+
+  def adj_enemy_fighters
+    adj_enemies.select(&:fighter?)
+  end
+
+
+
+  # Select
+  
+  def select
+    map.select(self)
+  end
+
+  def selected_unit
+    map.selected_unit
+  end
+
+  def selected?
+    selected_unit == self
+  end
+
+
+
+  # Clicked
+  
+  def clicked?(e)
+    parts.any? { |part| part.contains?(e.x, e.y) }
+  end
+
+  def click(e)
+    su = selected_unit
+    
+    if e.button?(:left)
+      select
+    elsif e.button?(:right) && su&.human_player? && su.can_attack?(self)
+      su.attack(self)
+    end
+  end
+
+
+
+  # Tile square
+  
+  def sx
+    tile.sx
+  end
+
+  def sy
+    tile.sy
+  end
+
+  def tsize
+    tile.size
+  end
+
+
+  # Tile center
+
+  def cx
+    tile.cx
+  end
+
+  def cy
+    tile.cy
+  end
+end
+==> warrior.rb <==
+class Warrior < Unit
+  attr_reader :circle
+
+
+
+  HEALTH = 3
+  DAMAGE = 1
+  MOVE_POINTS = 1
+  COST = 15
+
+  CLUB_COLOR = '#784712'
+  
+  
+  
+  # Init
+  
+  def init_parts
+    @circle = Circle.new(
+      x: tile.cx,
+      y: tile.cy,
+      radius: tile.size * 0.25,
+      color: player.color,
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 100
+    )
+    
+    @club = Triangle.new(
+      x1: sx + tsize * 0.5,
+      y1: sy + tsize * 0.65,
+      x2: sx + tsize * 0.4,
+      y2: sy + tsize * 0.4,
+      x3: sx + tsize * 0.6,
+      y3: sy + tsize * 0.4,
+      color: CLUB_COLOR,
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 105
+    )
+  end
+
+
+
+  # Parts
+  
+  def parts
+    [circle, @club]
+  end
+end
+==> worker.rb <==
+class Worker < Unit
+  attr_reader :circle
+
+
+
+  HEALTH = 3
+  DAMAGE = 0
+  MOVE_POINTS = 1
+  COST = 15
+  
+  
+  
+  # Init
+  
+  def init_parts
+    @circle = Circle.new(
+      x: tile.cx,
+      y: tile.cy,
+      radius: tile.size * 0.25,
+      color: player.color,
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 100
+    )
+    
+    @hammer_top = Rectangle.new(
+      x: sx + tsize * 0.4,
+      y: sy + tsize * 0.4,
+      width: tsize * 0.2,
+      height: tsize * 0.1,
+      color: 'black',
+      z: 105
+    )
+
+    @hammer_bottom = Rectangle.new(
+      x: sx + tsize * 0.45,
+      y: sy + tsize * 0.4,
+      width: tsize * 0.1,
+      height: tsize * 0.25,
+      color: 'black',
+      z: 105
+    )
+  end
+
+
+
+  # Gold
+  
+  def gold?
+    tile.gold?
+  end
+
+
+
+  # Parts
+  
+  def parts
+    [circle, @hammer_top, @hammer_bottom]
+  end
+end

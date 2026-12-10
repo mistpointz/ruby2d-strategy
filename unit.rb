@@ -21,6 +21,9 @@ class Unit
     @health_bar = HealthBar.new(self)
 
     init_parts
+
+    tile.make_visible(player)
+    adj_tiles.each { |t| t.make_visible(player) }
   end
 
 
@@ -83,6 +86,10 @@ class Unit
     is_a?(Worker)
   end
 
+  def fighter?
+    damage > 0
+  end
+
 
 
   # Stats
@@ -113,6 +120,8 @@ class Unit
     @move_points = 0
     
     anims << AnimMove.new(self, tile)
+
+    adj_tiles.each { |t| t.make_visible(player) }
   end
 
   def can_move?(dt)
@@ -147,7 +156,7 @@ class Unit
   end
 
   def can_attack?(target)
-    damage > 0 && move_points > 0 && adj?(target) && enemy?(target)
+    fighter? && move_points > 0 && adj?(target) && enemy?(target)
   end
 
   def targets
@@ -183,12 +192,36 @@ class Unit
     tile.y
   end
 
+  def dist(obj)
+    tile.dist(obj)
+  end
+
   def adj?(obj)
     tile.adj?(obj)
   end
 
+  def adj_tiles
+    tile.adj_tiles
+  end
+
   def adj_free_tiles
     tile.adj_free_tiles
+  end
+
+
+
+  # Adj units
+  
+  def adj_units
+    tile.adj_units
+  end
+  
+  def adj_enemies
+    adj_units.select { |u| enemy?(u) }
+  end
+
+  def adj_enemy_fighters
+    adj_enemies.select(&:fighter?)
   end
 
 

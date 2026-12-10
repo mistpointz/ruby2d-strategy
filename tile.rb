@@ -1,6 +1,6 @@
 class Tile
-  attr_reader :map, :x, :y
-  attr_reader :square
+  attr_reader :map, :x, :y, :visible
+  attr_reader :square, :fog_square
   
   attr_accessor :unit
    
@@ -14,6 +14,8 @@ class Tile
   GOLD_COLOR = '#9FA148'
   GOLD_COLOR_HIGHLIGHT = '#CCCF5D'
 
+  FOG_COLOR = ['#F0F0F0', '#F0F0F0', '#575757', '#575757']
+
 
 
   # Init
@@ -22,6 +24,8 @@ class Tile
     @map = map
     @x = x
     @y = y
+
+    @visible = []
     
     @square = Square.new(
       x: x * SIZE,
@@ -32,14 +36,36 @@ class Tile
       stroke_color: 'black',
       z: 50
     )
+
+    @fog_square = Square.new(
+      x: x * SIZE,
+      y: y * SIZE,
+      size: SIZE,
+      color: FOG_COLOR,
+      stroke_width: 2,
+      stroke_color: 'black',
+      z: 500
+    )
   end
 
 
 
   # Game
   
+  def game
+    map.game
+  end
+  
+  def human_player
+    game.human_player
+  end
+  
   def tiles
     map.tiles
+  end
+
+  def units
+    map.units
   end
 
 
@@ -54,8 +80,20 @@ class Tile
     dist(obj) == 1
   end
 
+  def adj_tiles
+    tiles.select { |t| adj?(t) }
+  end
+
   def adj_free_tiles
     tiles.select { |t| adj?(t) && t.free? }
+  end
+
+
+
+  # Units
+  
+  def adj_units
+    units.select { |u| adj?(u) }
   end
 
 
@@ -64,6 +102,28 @@ class Tile
   
   def free?
     !unit
+  end
+
+
+
+  # Visible
+  
+  def visible?(player)
+    visible.include?(player)
+  end
+
+  def fogged?(player)
+    !visible?(player)
+  end
+  
+  def make_visible(player)
+    return if visible?(player)
+
+    visible << player
+
+    if player == human_player
+      fog_square.remove
+    end
   end
 
 

@@ -60,13 +60,29 @@ class Player
 
 
 
-  # Make AI move
+  # Visible
   
-  def make_ai_move
-    if own_base&.can_make_warrior?
-      own_base.make_warrior
-    end
-    
+  def visible_tiles
+    tiles.select { |t| t.visible?(self) }
+  end
+
+  def visible_units
+    visible_tiles.map(&:unit).compact
+  end
+
+  def visible_enemies
+    visible_units.select { |u| enemy?(u) }
+  end
+
+  def fogged_tiles
+    tiles.select { |t| t.fogged?(self) }
+  end
+
+
+
+  # Make Gray move
+  
+  def make_gray_move
     own_units.each do |unit|
       targ = unit.targets.sample
       unit.attack(targ) if targ
@@ -79,6 +95,14 @@ class Player
 
 
   # Game
+  
+  def map
+    game.map
+  end
+  
+  def tiles
+    map.tiles
+  end
   
   def units
     game.units
