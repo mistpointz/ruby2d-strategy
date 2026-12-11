@@ -5,7 +5,7 @@ class MakeSwordsmanButton < GameButton
 
   def enabled?
     sb = selected_base
-    
+
     sb&.human_player? && sb.can_make_swordsman?
   end
 

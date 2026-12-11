@@ -2,39 +2,39 @@ class Map
   attr_reader :game, :tiles, :base_tiles
   attr_reader :selected_unit, :select_circle
 
-  
-  
+
+
   SIZE = 7
   MIN_BASE_DIST = 4
   MIN_GRAY_DIST = 3
-  
+
   SELECT_COLOR = '#F0EC5B'
   SELECT_WIDTH = 5
-  
-  
-  
+
+
+
   # Init
-  
+
   def initialize(game)
     @game = game
 
     init_tiles
     init_gold_tiles
-    
+
     spawn_normal_players
     spawn_gray_player
-    
+
     init_select_circle
   end
 
   def init_tiles
     @tiles = []
-    
+
     SIZE.times do |x|
       SIZE.times do |y|
         tiles << Tile.new(self, x, y)
       end
-    end    
+    end
   end
 
   def init_gold_tiles
@@ -52,8 +52,8 @@ class Map
       end.sample
 
       base_tiles << base_tile
-      
-      Base.new(player, base_tile)   
+
+      Base.new(player, base_tile)
       Warrior.new(player, base_tile.adj_free_tiles.sample)
     end
   end
@@ -61,7 +61,7 @@ class Map
   def spawn_gray_player
     min_count = normal_players.count
     max_count = min_count * 2
-    
+
     count = rand(min_count..max_count)
 
     count.times do
@@ -81,17 +81,17 @@ class Map
       stroke_width: SELECT_WIDTH,
       stroke_color: SELECT_COLOR,
       z: 100
-    )    
+    )
   end
 
 
 
   # Game
-  
+
   def players
     game.players
   end
-  
+
   def human_player
     game.human_player
   end
@@ -107,7 +107,7 @@ class Map
 
 
   # Units
-  
+
   def units
     tiles.map(&:unit).compact
   end
@@ -115,7 +115,7 @@ class Map
 
 
   # Tiles
-  
+
   def free_tiles
     tiles.select(&:free?)
   end
@@ -123,7 +123,7 @@ class Map
 
 
   # Select
-  
+
   def select(unit)
     @selected_unit = unit
 
@@ -147,8 +147,8 @@ class Map
 
   def update_highlight
     tiles.each(&:remove_highlight)
-    
-    su = selected_unit   
+
+    su = selected_unit
     return unless su&.human_player?
 
     su.move_tiles.each(&:highlight)
@@ -157,7 +157,7 @@ class Map
 
 
   # Tile size
-  
+
   def tsize
     tiles.first.size
   end

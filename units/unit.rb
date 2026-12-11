@@ -1,17 +1,15 @@
 class Unit
-  attr_reader :player, :tile
-  attr_reader :move_points
-  attr_reader :health_bar
+  attr_reader :player, :move_points, :health_bar
 
-  attr_accessor :health
-  
-  
-  
+  attr_accessor :tile, :health
+
+
+
   # Init
-  
+
   def initialize(player, tile)
     @player = player
-    
+
     @tile = tile
     tile.unit = self
 
@@ -22,7 +20,7 @@ class Unit
 
     init_parts
     update_position
-    
+
     reveal_tiles
 
     if human_player?
@@ -38,13 +36,13 @@ class Unit
       stroke_width: 2,
       stroke_color: 'black',
       z: 100
-    )    
+    )
   end
 
 
 
   # Game
-  
+
   def game
     player.game
   end
@@ -52,7 +50,7 @@ class Unit
   def human_player
     game.human_player
   end
-  
+
   def map
     game.map
   end
@@ -72,7 +70,7 @@ class Unit
 
 
   # Player
-  
+
   def human_player?
     player == human_player
   end
@@ -104,7 +102,7 @@ class Unit
 
 
   # Stats
-  
+
   def max_health
     self.class::HEALTH
   end
@@ -120,17 +118,17 @@ class Unit
 
 
   # Move
-  
+
   def move(dt)
     move_tiles.each(&:remove_highlight)
-    
+
     from_tile = tile
     tile.unit = nil
     @tile = dt
     tile.unit = self
 
     @move_points = 0
-    
+
     if from_tile.human_visible? || tile.human_visible?
       anims << AnimMove.new(self, tile)
     else
@@ -161,16 +159,16 @@ class Unit
 
 
   # Attack
-  
+
   def attack(target)
     move_tiles.each(&:remove_highlight)
-    
+
     target.health = [target.health - damage, 0].max
 
     if target.dead?
       target.destroy
     end
-    
+
     @move_points = 0
 
     if human_visible? || target.tile.human_visible?
@@ -210,7 +208,7 @@ class Unit
 
 
   # Tile
-   
+
   def x
     tile.x
   end
@@ -238,11 +236,11 @@ class Unit
 
 
   # Adj units
-  
+
   def adj_units
     tile.adj_units
   end
-  
+
   def adj_enemies
     adj_units.select { |u| enemy?(u) }
   end
@@ -254,7 +252,7 @@ class Unit
 
 
   # Visible
-  
+
   def human_visible?
     tile.human_visible?
   end
@@ -262,7 +260,7 @@ class Unit
 
 
   # Select
-  
+
   def select
     map.select(self)
   end
@@ -278,14 +276,14 @@ class Unit
 
 
   # Clicked
-  
+
   def clicked?(e)
     parts.any? { |part| part.contains?(e.x, e.y) }
   end
 
   def click(e)
     su = selected_unit
-    
+
     if e.button?(:left)
       select
     elsif e.button?(:right) && su&.human_player? && su.can_attack?(self)
@@ -296,7 +294,7 @@ class Unit
 
 
   # Tile square
-  
+
   def sx
     tile.sx
   end

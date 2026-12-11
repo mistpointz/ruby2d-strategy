@@ -9,14 +9,14 @@ class Warrior < Unit
   COST = 15
 
   CLUB_COLOR = '#784712'
-  
-  
-  
+
+
+
   # Init
-  
+
   def init_parts
     init_circle
-    
+
     @club = Triangle.new(
       color: CLUB_COLOR,
       stroke_width: 2,
@@ -28,7 +28,7 @@ class Warrior < Unit
 
 
   # Update
-  
+
   def update_position
     circle.x = cx
     circle.y = cy
@@ -44,7 +44,7 @@ class Warrior < Unit
 
 
   # Parts
-  
+
   def parts
     [circle, club]
   end

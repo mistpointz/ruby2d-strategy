@@ -10,11 +10,11 @@ class Base < Unit
   INCOME = 3
 
   RESEARCH_SWORDS_COST = 30
-  
-  
-  
+
+
+
   # Init
-  
+
   def init_parts
     @square = Square.new(
       size: size,
@@ -22,7 +22,7 @@ class Base < Unit
       stroke_width: 2,
       stroke_color: 'black',
       z: 100
-    )    
+    )
   end
 
   def size
@@ -32,56 +32,62 @@ class Base < Unit
 
 
   # Update
-  
+
   def update_position
     square.x = sx + (tsize - size) * 0.5
-    square.y = sy + (tsize - size) * 0.5   
+    square.y = sy + (tsize - size) * 0.5
   end
 
 
 
   # Move
-  
+
   def can_move?(dt)
     false
   end
 
 
 
-  # Make warrior
-  
-  def make_warrior
-    Warrior.new(player, adj_free_tiles.sample)
+  # Make
 
-    player.gold -= Warrior::COST
+  def make_unit(class_name)
+    spawn_tile = adj_free_tiles.sample
+    unit = class_name.new(player, spawn_tile)
+
+    player.gold -= class_name::COST
+
+    if human_visible? || spawn_tile.human_visible?
+      unit.tile = tile
+      unit.update_position
+      unit.health_bar.update_position
+      unit.tile = spawn_tile
+
+      anims << AnimMove.new(unit, spawn_tile)
+    end
   end
+
+  def make_warrior
+    make_unit(Warrior)
+  end
+
+  def make_worker
+    make_unit(Worker)
+  end
+
+  def make_swordsman
+    make_unit(Swordsman)
+  end
+
+
+
+  # Can make
 
   def can_make_warrior?
     gold >= Warrior::COST && adj_free_tiles.any?
   end
 
-
-
-  # Make worker
-  
-  def make_worker
-    Worker.new(player, adj_free_tiles.sample)
-
-    player.gold -= Worker::COST
-  end
-
   def can_make_worker?
     gold >= Worker::COST && adj_free_tiles.any?
-  end
-
-
-
-  # Make swordsman
-  
-  def make_swordsman
-    Swordsman.new(player, adj_free_tiles.sample)
-
-    player.gold -= Swordsman::COST
   end
 
   def can_make_swordsman?
@@ -91,7 +97,7 @@ class Base < Unit
 
 
   # Research swords
-  
+
   def research_swords
     @swords_researched = true
 
@@ -109,7 +115,7 @@ class Base < Unit
 
 
   # Parts
-  
+
   def parts
     [square]
   end

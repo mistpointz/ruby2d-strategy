@@ -9,10 +9,10 @@ class GameButton
 
 
   # Init
-  
+
   def initialize(interface, y)
     @interface = interface
-    
+
     @button = Button.new(
       x: 650,
       y: y,
@@ -28,16 +28,16 @@ class GameButton
       next if anims.any?
       next unless e.button?(:left)
       next unless enabled?
-      
+
       action
       interface.update
-    end 
+    end
   end
 
 
 
   # Label
-  
+
   def label
     "#{action_name} (#{cost})"
   end
@@ -49,7 +49,7 @@ class GameButton
 
 
   # Game
-  
+
   def game
     interface.game
   end
@@ -79,7 +79,7 @@ class GameButton
 
 
   # Update
-  
+
   def update
     button.color = enabled? ? ENABLED_COLOR : DISABLED_COLOR
   end

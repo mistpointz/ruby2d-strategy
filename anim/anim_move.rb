@@ -7,9 +7,9 @@ class AnimMove
   SPEED = 5
 
 
-  
+
   # Init
-  
+
   def initialize(unit, dt)
     @unit = unit
     @dt = dt
@@ -21,7 +21,7 @@ class AnimMove
 
 
   # Run
-  
+
   def run(tick)
     if circle.x < dt.cx
       moved_parts.each { |part| move_right(part) }
@@ -43,7 +43,7 @@ class AnimMove
 
 
   # Move
-  
+
   def move_left(part)
     if part.is_a?(Triangle)
       part.x1 -= SPEED
@@ -87,7 +87,7 @@ class AnimMove
 
 
   # Finished
-  
+
   def finished?
     @finished
   end
@@ -95,11 +95,11 @@ class AnimMove
 
 
   # Unit
-  
+
   def human_player?
     unit.human_player?
   end
-  
+
   def selected?
     unit.selected?
   end
@@ -119,7 +119,7 @@ class AnimMove
 
 
   # Game
-  
+
   def map
     unit.map
   end

@@ -1,13 +1,13 @@
 class Tile
   attr_reader :map, :x, :y, :visible
   attr_reader :square, :fog_square
-  
+
   attr_accessor :unit
-   
-  
-  
+
+
+
   SIZE = 80
-  
+
   GRASS_COLOR = '#8B9970'
   GRASS_COLOR_HIGHLIGHT = '#BCCF97'
 
@@ -19,7 +19,7 @@ class Tile
 
 
   # Init
-  
+
   def initialize(map, x, y)
     @map = map
     @x = x
@@ -35,7 +35,7 @@ class Tile
   end
 
   def init_fog_square
-    @fog_square = build_square(FOG_COLOR, 500)    
+    @fog_square = build_square(FOG_COLOR, 500)
   end
 
   def build_square(color, z)
@@ -53,15 +53,15 @@ class Tile
 
 
   # Game
-  
+
   def game
     map.game
   end
-  
+
   def human_player
     game.human_player
   end
-  
+
   def tiles
     map.tiles
   end
@@ -73,7 +73,7 @@ class Tile
 
 
   # Tiles
-  
+
   def dist(obj)
     (x - obj.x).abs + (y - obj.y).abs
   end
@@ -97,19 +97,19 @@ class Tile
 
 
   # Units
-  
+
   def free?
     !unit
   end
-  
+
   def adj_units
     units.select { |u| adj?(u) }
   end
-  
+
 
 
   # Visible
-  
+
   def visible?(player)
     visible.include?(player)
   end
@@ -117,7 +117,7 @@ class Tile
   def fogged?(player)
     !visible?(player)
   end
-  
+
   def make_visible(player)
     return if visible?(player)
 
@@ -135,11 +135,11 @@ class Tile
 
 
   # Gold
-   
+
   def gold?
     @gold
   end
-   
+
   def make_gold
     @gold = true
 
@@ -149,7 +149,7 @@ class Tile
 
 
   # Square
-  
+
   def sx
     square.x
   end
@@ -165,7 +165,7 @@ class Tile
 
 
   # Square center
-  
+
   def cx
     sx + size * 0.5
   end
@@ -177,14 +177,14 @@ class Tile
 
 
   # Clicked
-  
+
   def clicked?(e)
     square.contains?(e.x, e.y)
   end
 
   def click(e)
     su = selected_unit
-    
+
     if e.button?(:left)
       deselect
     elsif e.button?(:right) && su&.human_player? && su.can_move?(self)
@@ -195,7 +195,7 @@ class Tile
 
 
   # Selected
-  
+
   def selected_unit
     map.selected_unit
   end
@@ -207,7 +207,7 @@ class Tile
 
 
   # Highlight
-  
+
   def highlight
     square.color = gold? ? GOLD_COLOR_HIGHLIGHT : GRASS_COLOR_HIGHLIGHT
   end

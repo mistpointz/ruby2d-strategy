@@ -5,18 +5,18 @@ class Game
 
   PLAYER_COLORS = %w[#B50B0B #1E21C9 #20B013 #B5B1AC]
 
-  
-  
+
+
   # Init
-  
+
   def initialize
     @turn = 1
 
     @players = PLAYER_COLORS.map { |color| Player.new(self, color) }
-    
+
     @map = Map.new(self)
     @interface = Interface.new(self)
-    
+
     @anims = []
   end
 
@@ -43,7 +43,7 @@ class Game
 
 
   # Map
-  
+
   def update_highlight
     map.update_highlight
   end
@@ -65,7 +65,7 @@ class Game
   # End turn
 
   def end_turn
-    ai_normal_players.each { |pl| AiTurn.new(pl).run }
+    normal_players.each { |pl| AiTurn.new(pl).run }
     gray_player.make_gray_move
 
     @turn += 1

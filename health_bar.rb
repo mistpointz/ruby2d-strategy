@@ -7,7 +7,7 @@ class HealthBar
 
 
   OUT_RECT_COLOR = '#616161'
-  
+
   GREEN = '#35C227'
   YELLOW = '#E8D70E'
   RED = '#E80E0E'
@@ -15,10 +15,10 @@ class HealthBar
 
 
   # Init
-  
+
   def initialize(unit)
     @unit = unit
-    
+
     @in_rect = Rectangle.new(
       width: width - 2,
       height: height  - 2,
@@ -43,7 +43,7 @@ class HealthBar
 
 
   # Update
-  
+
   def update_bar
     in_rect.height = [height * visible_health_ratio - 2, 0].max
     in_rect.y = in_rect_y
@@ -53,7 +53,7 @@ class HealthBar
   def update_position
     out_rect.x = x
     out_rect.y = y
-    
+
     in_rect.x = x + 1
     in_rect.y = in_rect_y
   end
@@ -61,7 +61,7 @@ class HealthBar
   def color
     return RED if visible_health_ratio <= 0.34
     return YELLOW if visible_health_ratio <= 0.67
-    
+
     GREEN
   end
 
@@ -80,7 +80,7 @@ class HealthBar
 
 
   # Parts
-   
+
   def parts
     [in_rect, out_rect]
   end
@@ -92,7 +92,7 @@ class HealthBar
 
 
   # Coords
-  
+
   def x
     sx + tsize * 0.85
   end
@@ -108,7 +108,7 @@ class HealthBar
 
 
   # Size
-  
+
   def width
     tsize * 0.1
   end
@@ -120,7 +120,7 @@ class HealthBar
 
 
   # Tile square
-  
+
   def sx
     unit.sx
   end

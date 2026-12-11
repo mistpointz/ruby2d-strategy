@@ -9,14 +9,14 @@ class Worker < Unit
   COST = 15
 
   HAMMER_COLOR = 'black'
-  
-  
-  
+
+
+
   # Init
-  
+
   def init_parts
     init_circle
-    
+
     @hammer_top = Rectangle.new(
       width: tsize * 0.2,
       height: tsize * 0.1,
@@ -35,7 +35,7 @@ class Worker < Unit
 
 
   # Coords
-  
+
   def hammer_top_x
     sx + tsize * 0.4
   end
@@ -55,7 +55,7 @@ class Worker < Unit
 
 
   # Update
-  
+
   def update_position
     circle.x = cx
     circle.y = cy
@@ -70,7 +70,7 @@ class Worker < Unit
 
 
   # Gold
-  
+
   def gold?
     tile.gold?
   end
@@ -82,7 +82,7 @@ class Worker < Unit
 
 
   # Parts
-  
+
   def parts
     [circle, hammer_top, hammer_bottom]
   end

@@ -3,9 +3,9 @@ class AnimAttack
   attr_reader :line
 
 
-  
+
   # Init
-  
+
   def initialize(unit, target, target_tile)
     @unit = unit
     @target = target
@@ -15,7 +15,7 @@ class AnimAttack
 
 
   # Run
-  
+
   def run(tick)
     if tick == 0
       @line = Line.new(
@@ -34,7 +34,7 @@ class AnimAttack
 
       target.health_bar.visible_health -= unit.damage
       target.health_bar.update_bar
-      
+
       if target.health_bar.visible_health <= 0
         target.remove
         deselect if target.selected?
@@ -45,7 +45,7 @@ class AnimAttack
 
 
   # Finished
-  
+
   def finished?
     @finished
   end
@@ -53,7 +53,7 @@ class AnimAttack
 
 
   # Unit
-  
+
   def player
     unit.player
   end
@@ -65,11 +65,11 @@ class AnimAttack
 
 
   # Game
-   
+
   def map
     unit.map
   end
-  
+
   def deselect
     map.deselect
   end

@@ -52,13 +52,13 @@ anims = game.anims
 
 on :mouse_down do |e|
   next if anims.any?
-  
+
   tiles = human_player.visible_tiles
   units = human_player.visible_units
 
   tile = tiles.find { |t| t.clicked?(e) }
   unit = units.find { |u| u.clicked?(e) }
-  
+
   if unit
     unit.click(e)
   elsif tile
@@ -74,10 +74,10 @@ end
 
 on :key_down do |e|
   next if anims.any?
-  
+
   if e.key == 'return'
     game.end_turn
-    
+
     interface.update
   end
 end

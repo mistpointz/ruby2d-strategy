@@ -5,7 +5,7 @@ class ResearchSwordsButton < GameButton
 
   def enabled?
     sb = selected_base
-    
+
     sb&.human_player? && sb.can_research_swords?
   end
 
@@ -16,7 +16,7 @@ class ResearchSwordsButton < GameButton
 
 
   # Update
-  
+
   def update
     super
 

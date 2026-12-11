@@ -17,15 +17,15 @@ class Player
 
 
   # Game
-  
+
   def map
     game.map
   end
-  
+
   def tiles
     map.tiles
   end
-  
+
   def units
     game.units
   end
@@ -33,7 +33,7 @@ class Player
 
 
   # Own units
-   
+
   def own?(unit)
     unit.player == self
   end
@@ -41,7 +41,7 @@ class Player
   def enemy?(unit)
     !own?(unit)
   end
-  
+
   def own_units
     units.select { |u| own?(u) }
   end
@@ -65,7 +65,7 @@ class Player
 
 
   # Gold
-  
+
   def increase_gold
     @gold += income
   end
@@ -85,7 +85,7 @@ class Player
 
 
   # Visible
-  
+
   def visible_tiles
     tiles.select { |t| t.visible?(self) }
   end
@@ -109,12 +109,12 @@ class Player
 
 
   # Make Gray move
-  
+
   def make_gray_move
     own_units.each do |unit|
       targ = unit.targets.sample
       unit.attack(targ) if targ
-      
+
       mt = unit.move_tiles.sample
       unit.move(mt) if mt
     end

@@ -9,14 +9,14 @@ class Swordsman < Unit
   COST = 25
 
   SWORD_COLOR = '#90D6DE'
-  
-  
-  
+
+
+
   # Init
-  
+
   def init_parts
     init_circle
-    
+
     @sword = Triangle.new(
       color: SWORD_COLOR,
       stroke_width: 2,
@@ -28,7 +28,7 @@ class Swordsman < Unit
 
 
   # Update
-  
+
   def update_position
     circle.x = cx
     circle.y = cy
@@ -39,12 +39,12 @@ class Swordsman < Unit
     sword.y2 = sy + tsize * 0.65
     sword.x3 = sx + tsize * 0.6
     sword.y3 = sy + tsize * 0.65
-  end 
+  end
 
 
 
   # Parts
-  
+
   def parts
     [circle, sword]
   end
