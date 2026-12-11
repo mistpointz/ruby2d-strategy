@@ -16,6 +16,7 @@ class AnimMove
 
     @moved_parts = [*parts, *health_bar.parts]
     moved_parts << select_circle if selected?
+    moved_parts << ready_circle if human_player?
   end
 
 
@@ -106,6 +107,10 @@ class AnimMove
 
   def circle
     unit.circle
+  end
+
+  def ready_circle
+    unit.ready_circle
   end
 
   def health_bar

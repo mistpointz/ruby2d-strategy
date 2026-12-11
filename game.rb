@@ -65,7 +65,7 @@ class Game
   # End turn
 
   def end_turn
-    normal_players.each { |pl| AiTurn.new(pl).run }
+    ai_normal_players.each { |pl| AiTurn.new(pl).run }
     gray_player.make_gray_move
 
     @turn += 1

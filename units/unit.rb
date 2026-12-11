@@ -1,7 +1,11 @@
 class Unit
-  attr_reader :player, :move_points, :health_bar
+  attr_reader :player, :move_points, :health_bar, :ready_circle
 
   attr_accessor :tile, :health
+
+
+
+  READY_COLOR = '#D4FEFF'
 
 
 
@@ -26,6 +30,8 @@ class Unit
     if human_player?
       tile.remove_fog
       adj_tiles.each(&:remove_fog)
+
+      init_ready_circle
     end
   end
 
@@ -36,6 +42,16 @@ class Unit
       stroke_width: 2,
       stroke_color: 'black',
       z: 100
+    )
+  end
+
+  def init_ready_circle
+    @ready_circle = Circle.new(
+      x: cx,
+      y: cy,
+      radius: tsize * 0.35,
+      color: READY_COLOR,
+      z: 95
     )
   end
 
@@ -128,6 +144,7 @@ class Unit
     tile.unit = self
 
     @move_points = 0
+    ready_circle.hide if human_player?
 
     if from_tile.human_visible? || tile.human_visible?
       anims << AnimMove.new(self, tile)
@@ -149,6 +166,7 @@ class Unit
 
   def restore_move_points
     @move_points = max_move_points
+    ready_circle.show if human_player?
   end
 
   def reveal_tiles
@@ -170,6 +188,7 @@ class Unit
     end
 
     @move_points = 0
+    ready_circle.hide if human_player?
 
     if human_visible? || target.tile.human_visible?
       anims << AnimAttack.new(self, target, target.tile)
@@ -203,6 +222,7 @@ class Unit
   def remove
     parts.each(&:remove)
     health_bar.remove
+    ready_circle.remove if human_player?
   end
 
 

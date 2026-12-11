@@ -62,6 +62,11 @@ class Base < Unit
       unit.health_bar.update_position
       unit.tile = spawn_tile
 
+      if human_player?
+        unit.ready_circle.x = cx
+        unit.ready_circle.y = cy
+      end
+
       anims << AnimMove.new(unit, spawn_tile)
     end
   end
