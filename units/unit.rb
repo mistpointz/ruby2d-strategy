@@ -24,6 +24,11 @@ class Unit
     update_position
     
     reveal_tiles
+
+    if human_player?
+      tile.remove_fog
+      adj_tiles.each(&:remove_fog)
+    end
   end
 
   def init_circle

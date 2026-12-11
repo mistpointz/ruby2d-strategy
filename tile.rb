@@ -122,10 +122,10 @@ class Tile
     return if visible?(player)
 
     visible << player
+  end
 
-    if player == human_player
-      fog_square.remove
-    end
+  def remove_fog
+    fog_square.remove
   end
 
   def human_visible?

@@ -33,6 +33,10 @@ class AnimMove
       moved_parts.each { |part| move_up(part) }
     else
       @finished = true
+
+      if human_player?
+        dt.adj_tiles.each(&:remove_fog)
+      end
     end
   end
 
@@ -91,6 +95,10 @@ class AnimMove
 
 
   # Unit
+  
+  def human_player?
+    unit.human_player?
+  end
   
   def selected?
     unit.selected?

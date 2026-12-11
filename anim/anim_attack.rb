@@ -27,7 +27,7 @@ class AnimAttack
         color: color,
         z: 200
       )
-    elsif tick == 15
+    elsif tick == 20
       line.remove
 
       @finished = true

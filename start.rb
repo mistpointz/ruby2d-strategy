@@ -23,8 +23,7 @@ require_relative 'buttons/research_swords_button'
 require_relative 'anim/anim_move'
 require_relative 'anim/anim_attack'
 
-require_relative 'ai_controller'
-require_relative 'new_ai_controller'
+require_relative 'ai_turn'
 
 
 

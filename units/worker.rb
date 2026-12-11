@@ -75,6 +75,10 @@ class Worker < Unit
     tile.gold?
   end
 
+  def idle?
+    !tile.gold?
+  end
+
 
 
   # Parts

@@ -102,7 +102,7 @@ class HealthBar
   end
 
   def in_rect_y
-    y + height - in_rect.height - 1
+    out_rect.y + height - in_rect.height - 1
   end
 
 

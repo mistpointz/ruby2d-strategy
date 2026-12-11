@@ -46,12 +46,20 @@ class Player
     units.select { |u| own?(u) }
   end
 
+  def own_fighters
+    own_units.select(&:fighter?)
+  end
+
   def own_base
     own_units.find(&:base?)
   end
 
   def own_workers
     own_units.select(&:worker?)
+  end
+
+  def own_idle_workers
+    own_workers.select(&:idle?)
   end
 
 
