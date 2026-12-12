@@ -21,8 +21,6 @@ class HealthBar
 
     @in_rect = Rectangle.new(
       width: width - 2,
-      height: height  - 2,
-      color: GREEN,
       z: 155
     )
 
@@ -38,6 +36,7 @@ class HealthBar
     @visible_health = max_health
 
     update_position
+    update_bar
   end
 
 

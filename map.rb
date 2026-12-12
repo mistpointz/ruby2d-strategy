@@ -10,6 +10,10 @@ class Map
 
   SELECT_COLOR = '#F0EC5B'
   SELECT_WIDTH = 5
+  SELECT_COEF = 0.4
+  SELECT_Z = 110
+
+  GOLD_COEF = 0.25
 
 
 
@@ -38,7 +42,7 @@ class Map
   end
 
   def init_gold_tiles
-    count = (tiles.count * 0.25).round
+    count = (tiles.count * GOLD_COEF).round
 
     tiles.sample(count).each(&:make_gold)
   end
@@ -75,12 +79,12 @@ class Map
 
   def init_select_circle
     @select_circle = Circle.new(
-      radius: tsize * 0.4,
+      radius: tsize * SELECT_COEF,
       visible: false,
       fill: false,
       stroke_width: SELECT_WIDTH,
       stroke_color: SELECT_COLOR,
-      z: 100
+      z: SELECT_Z
     )
   end
 

@@ -108,7 +108,7 @@ class Player
 
 
 
-  # Make Gray move
+  # Make gray move
 
   def make_gray_move
     own_units.each do |unit|

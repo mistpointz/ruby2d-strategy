@@ -16,6 +16,9 @@ class Tile
 
   FOG_COLOR = ['#F0F0F0', '#F0F0F0', '#575757', '#575757']
 
+  Z = 50
+  Z_FOG = 500
+
 
 
   # Init
@@ -31,14 +34,14 @@ class Tile
   end
 
   def init_square
-    @square = build_square(GRASS_COLOR, 50)
+    @square = create_square(GRASS_COLOR, Z)
   end
 
   def init_fog_square
-    @fog_square = build_square(FOG_COLOR, 500)
+    @fog_square = create_square(FOG_COLOR, Z_FOG)
   end
 
-  def build_square(color, z)
+  def create_square(color, z)
     Square.new(
       x: x * SIZE,
       y: y * SIZE,
@@ -118,6 +121,10 @@ class Tile
     !visible?(player)
   end
 
+  def human_visible?
+    visible?(human_player)
+  end
+
   def make_visible(player)
     return if visible?(player)
 
@@ -126,10 +133,6 @@ class Tile
 
   def remove_fog
     fog_square.remove
-  end
-
-  def human_visible?
-    visible?(human_player)
   end
 
 
